@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     }
     for (const store of stores) {
       if (!store.name?.trim() || !store.address?.trim()) continue;
-      const row = { name: store.name.trim(), chain_id: store.chain ? chainIds.get(store.chain) ?? null : null, chain_name: store.chain || null, store_type: store.type, address: store.address.trim(), latitude: store.latitude, longitude: store.longitude, is_active: true };
+      const row = { name: store.name.trim(), chain_id: store.chain ? chainIds.get(store.chain) ?? null : null, chain_name: store.chain || null, store_type: store.type, address: store.address.trim(), latitude: store.latitude, longitude: store.longitude };
       const { data: existing, error: findError } = await db.from("stores").select("id").eq("name", row.name).eq("address", row.address).maybeSingle(); if (findError) throw findError;
       const result = existing ? await db.from("stores").update(row).eq("id", existing.id) : await db.from("stores").insert(row); if (result.error) throw result.error;
     }

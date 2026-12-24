@@ -307,6 +307,7 @@ const loadDirectorySitemapEntries = timedCache(async () => {
     if (area) areaKeys.add(`${area.prefecture}\u0000${area.municipality}`);
   }
 
+  const publicStoreIds = new Set(storeRows.map((store) => store.id));
   const stationStates = new Map<string, { active: boolean; lineNames: string[]; pageGroupCanonicalName: string }>();
   const stationsFromStores = new Set<string>();
   const lineStates = new Map<string, boolean>();
@@ -316,7 +317,7 @@ const loadDirectorySitemapEntries = timedCache(async () => {
       stationStates.set(payload.stationName, { active: payload.isActive !== false, lineNames: Array.isArray(payload.lineNames) ? payload.lineNames.filter((name): name is string => typeof name === "string") : [], pageGroupCanonicalName: typeof payload.pageGroupCanonicalName === "string" ? payload.pageGroupCanonicalName : payload.stationName });
     } else if (payload?.metadataType === "railway_line_directory" && typeof payload.lineName === "string") {
       lineStates.set(payload.lineName, payload.isActive !== false);
-    } else if (typeof payload?.storeId === "string" && Array.isArray(payload.stationNames)) {
+    } else if (typeof payload?.storeId === "string" && publicStoreIds.has(payload.storeId) && Array.isArray(payload.stationNames)) {
       for (const name of payload.stationNames) if (typeof name === "string" && name) stationsFromStores.add(name);
     }
   }
