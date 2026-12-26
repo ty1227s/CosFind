@@ -388,7 +388,17 @@ export async function DELETE(request: Request) {
 export async function PATCH(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "不正なリクエストです" }, { status: 403 });
   if (!(await authorized())) return NextResponse.json({ error: "管理者認証が必要です" }, { status: 401 });
-  const body = await request.json().catch(() => null) as { kind?: "product" | "store"; id?: string; status?: "approved" | "rejected"; productId?:string; productVariantId?:string|null } | null;
+  const body = await request.json().catch(() => null) as { kind?: "product" | "store" | "storeVisibility"; id?: string; status?: "approved" | "rejected"; productId?:string; productVariantId?:string|null; ids?: unknown; isActive?: unknown } | null;
+  if (body?.kind === "storeVisibility") {
+    const { ids, isActive } = body;
+    if (typeof isActive !== "boolean" || !Array.isArray(ids) || ids.length < 1 || ids.length > 20 || !ids.every((id: unknown) => typeof id === "string" && UUID_PATTERN.test(id))) {
+      return NextResponse.json({ error: "店舗または公開設定の指定が不正です" }, { status: 400 });
+    }
+    const uniqueIds = [...new Set<string>(ids)];
+    const result = await createSupabaseAdminClient().from("stores").update({ is_active: isActive }).in("id", uniqueIds).select("id");
+    if (result.error) return NextResponse.json({ error: "店舗の公開設定を変更できませんでした" }, { status: 500 });
+    return NextResponse.json({ ok: true, updatedIds: (result.data ?? []).map((row) => row.id) });
+  }
   if (!body || (body.kind !== "product" && body.kind !== "store") || !body.id || !UUID_PATTERN.test(body.id) || (body.status !== "approved" && body.status !== "rejected")) return NextResponse.json({ error: "更新内容が不正です" }, { status: 400 });
   const table = body.kind === "product" ? "product_requests" : "store_requests";
   const db=createSupabaseAdminClient();
